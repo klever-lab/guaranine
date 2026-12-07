@@ -22,7 +22,7 @@ roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cluster-
 subjects:
   - {kind: ServiceAccount, name: guaranine-reconciler, namespace: flux-system}
 ---
-# Namespace-scoped reconciler for KianBahasadri/clusterfork Symphony infrastructure.
+# Namespace-scoped reconciler for KianBahasadri/symphony infrastructure.
 # No Secret read/write, pod exec, or cross-namespace permissions.
 apiVersion: v1
 kind: ServiceAccount
