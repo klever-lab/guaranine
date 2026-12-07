@@ -16,13 +16,38 @@ spec:
   serviceAccountName: symphony-reconciler
   sourceRef: {kind: GitRepository, name: symphony}
   patches:
-    # Namespace already exists; symphony-reconciler has no cluster-scoped permissions.
+    # Namespace and cluster-scoped RBAC/admission objects are operator-applied;
+    # symphony-reconciler has no cluster-scoped permissions.
     - target: {kind: Namespace, name: symphony}
       patch: |-
         $patch: delete
         apiVersion: v1
         kind: Namespace
         metadata: {name: symphony}
+    - target: {kind: ClusterRole, name: symphony-workloads}
+      patch: |-
+        $patch: delete
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: ClusterRole
+        metadata: {name: symphony-workloads}
+    - target: {kind: ClusterRoleBinding, name: symphony-workloads}
+      patch: |-
+        $patch: delete
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: ClusterRoleBinding
+        metadata: {name: symphony-workloads}
+    - target: {kind: ValidatingAdmissionPolicy, name: symphony-protected-namespaces}
+      patch: |-
+        $patch: delete
+        apiVersion: admissionregistration.k8s.io/v1
+        kind: ValidatingAdmissionPolicy
+        metadata: {name: symphony-protected-namespaces}
+    - target: {kind: ValidatingAdmissionPolicyBinding, name: symphony-protected-namespaces}
+      patch: |-
+        $patch: delete
+        apiVersion: admissionregistration.k8s.io/v1
+        kind: ValidatingAdmissionPolicyBinding
+        metadata: {name: symphony-protected-namespaces}
     # Deployment/symphony image rollouts are owned by symphony-updater when idle.
     - target: {kind: Deployment, name: symphony}
       patch: |-
