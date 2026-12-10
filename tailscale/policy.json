@@ -50,7 +50,7 @@
     {
       "src": ["tag:guaranine-worker"],
       "dst": ["tag:guaranine-kiosk"],
-      "ip": ["tcp:9100"]
+      "ip": ["tcp:9100", "tcp:8060"]
     },
     {
       "src": ["tag:guaranine-kobo"],
@@ -104,7 +104,7 @@
     {
       "src": "tag:guaranine-worker",
       "proto": "tcp",
-      "accept": ["tag:guaranine-kiosk:9100"],
+      "accept": ["tag:guaranine-kiosk:9100", "tag:guaranine-kiosk:8060"],
       "deny": ["tag:guaranine-kiosk:22", "kobo-clara-bw:22", "kobo-clara-bw-v6:22"]
     },
     {

@@ -45,7 +45,7 @@ write_files:
           ip6 hoplimit 255 icmpv6 type { nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept
           ip6 hoplimit 1 ip6 saddr fe80::/10 icmpv6 type mld-listener-query accept
           udp dport 41641 accept
-          iifname "tailscale0" tcp dport { 22, 9100 } accept
+          iifname "tailscale0" tcp dport { 22, 8060, 9100 } accept
         }
         chain output {
           type filter hook output priority -10; policy drop;
@@ -56,6 +56,7 @@ write_files:
           ip6 hoplimit 255 icmpv6 type { nd-router-solicit, nd-neighbor-solicit, nd-neighbor-advert } accept
           ip6 hoplimit 1 icmpv6 type { mld-listener-report, mld-listener-done, mld2-listener-report } accept
           meta l4proto { tcp, udp } th dport 53 accept
+          meta oif @connected_interfaces ip daddr 172.16.24.109 tcp dport 8060 accept
           ip daddr @local_networks reject
           ip daddr @lan4 reject
           # SLAAC can add attached IPv6 prefixes without dispatcher events.
@@ -190,6 +191,33 @@ write_files:
       PrivateTmp=yes
       [Install]
       WantedBy=multi-user.target
+  - path: /etc/systemd/system/tv-ecp-proxy.socket
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=On-demand Roku ECP proxy socket (Tailscale only)
+      After=tailscaled.service
+      [Socket]
+      ListenStream=100.82.17.107:8060
+      FreeBind=true
+      NoDelay=true
+      [Install]
+      WantedBy=sockets.target
+  - path: /etc/systemd/system/tv-ecp-proxy.service
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=On-demand Roku ECP proxy to local TV
+      Requires=tv-ecp-proxy.socket
+      After=tv-ecp-proxy.socket
+      [Service]
+      User=nobody
+      Group=nogroup
+      ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=15 172.16.24.109:8060
+      NoNewPrivileges=yes
+      ProtectSystem=strict
+      ProtectHome=yes
+      PrivateTmp=yes
   - path: /etc/lightdm/lightdm.conf
     permissions: '0644'
     defer: true
@@ -256,5 +284,5 @@ runcmd:
   - [rm, -f, /etc/sudoers.d/010_pi-nopasswd, /etc/sudoers.d/010_wiz-nopasswd]
   - [systemctl, mask, --now, userconfig.service]
   - [systemctl, daemon-reload]
-  - [systemctl, enable, guaranine-firewall.service, tailscaled.service, guaranine-tailscale.service, guaranine-node-exporter.service, ssh.service]
-  - [systemctl, start, --no-block, guaranine-tailscale.service, guaranine-node-exporter.service]
+  - [systemctl, enable, guaranine-firewall.service, tailscaled.service, guaranine-tailscale.service, guaranine-node-exporter.service, tv-ecp-proxy.socket, ssh.service]
+  - [systemctl, start, --no-block, guaranine-tailscale.service, guaranine-node-exporter.service, tv-ecp-proxy.socket]

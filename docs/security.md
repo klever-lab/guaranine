@@ -13,7 +13,7 @@
 | Operator | Nodes | TCP 22 | Ordinary key-based SSH |
 | Operator | Monitoring proxy | TCP 443 | Private Grafana HTTPS |
 | Kiosk | Monitoring proxy | TCP 443 | Private dashboard display |
-| Worker | Kiosk | TCP 9100 | Prometheus host metrics |
+| Worker | Kiosk | TCP 9100, 8060 | Prometheus host metrics and on-demand Roku ECP proxy |
 
 Nodes cannot administer peers. The policy retains the operator's broader personal access, except for the reader restriction below; the table describes cluster traffic, not a replacement for the complete policy.
 
@@ -21,7 +21,7 @@ The monitoring proxy has its own admin-owned tag, with no grants to reach other 
 
 The display has the admin-owned `tag:guaranine-kiosk`. It can reach Grafana but has no grant to administer cluster nodes or personal devices. Operators retain ordinary key-based SSH access. Its [OS profile](../kiosk/config.yaml) installs the firewall before NetworkManager starts.
 
-NetworkManager runs [ordinary dispatcher scripts serially](https://manpages.debian.org/trixie/network-manager/NetworkManager-dispatcher.8.en.html). The Pi's up/down and DHCP hooks refresh its attached IPv4 subnet and active-interface sets from current kernel state; physical egress stays blocked until those sets are populated. The Pi permits tailnet SSH and metrics, network setup and DNS, and encrypted Tailscale transport. Ordinary physical internet egress uses IPv4; physical IPv6 is restricted to network setup, DNS and marked Tailscale transport. Direct LAN traffic remains blocked, including attached public subnets and later SLAAC prefixes.
+NetworkManager runs [ordinary dispatcher scripts serially](https://manpages.debian.org/trixie/network-manager/NetworkManager-dispatcher.8.en.html). The Pi's up/down and DHCP hooks refresh its attached IPv4 subnet and active-interface sets from current kernel state; physical egress stays blocked until those sets are populated. The Pi permits tailnet SSH, metrics and on-demand socket-activated Roku ECP proxying (`tcp:8060` via `systemd-socket-proxyd`), network setup and DNS, encrypted Tailscale transport, and outbound TCP `8060` to the reserved local TV address `172.16.24.109` over an active physical interface. Ordinary physical internet egress uses IPv4; physical IPv6 is restricted to network setup, DNS and marked Tailscale transport. All other direct LAN traffic remains blocked, including attached public subnets and later SLAAC prefixes.
 
 Application gateways can use the admin-owned `tag:guaranine-app-gateway`, with no grants to reach other tailnet devices. Each application repository owns its private Serve deployment and client access restrictions. The tag has no Funnel permission, and application gateways must keep `AllowFunnel` disabled.
 

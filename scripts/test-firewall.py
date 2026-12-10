@@ -36,7 +36,8 @@ def serve():
     # Bind synchronously so a failed fixture cannot silently look like isolation.
     for port, kind in ((18080, socket.SOCK_STREAM), (53, socket.SOCK_STREAM),
                        (53, socket.SOCK_DGRAM), (22, socket.SOCK_STREAM),
-                       (6443, socket.SOCK_STREAM), (9100, socket.SOCK_STREAM),
+                       (6443, socket.SOCK_STREAM), (8060, socket.SOCK_STREAM),
+                       (8060, socket.SOCK_DGRAM), (9100, socket.SOCK_STREAM),
                        (10250, socket.SOCK_STREAM), (51820, socket.SOCK_DGRAM)):
         listener = socket.socket(socket.AF_INET6, kind)
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -227,12 +228,23 @@ def exercise():
             check([], '198.51.100.1', True)
             check([], '2001:db8:2::1', False)
             for address in ('203.0.113.2', '2001:db8:1::2'):
-                for port in (22, 9100):
+                for port in (22, 8060, 9100):
                     check(lan, address, False, port=port)
-            for port in (22, 9100):
+            for port in (22, 8060, 9100):
                 check(tailnet, '100.64.0.1', True, port=port)
             check(tailnet, '100.64.0.1', False, port=6443)
             check([], '100.64.0.2', True, port=22)
+
+            # Narrow Roku ECP exception to the reserved local TV address only.
+            run('ip', 'address', 'add', '172.16.24.106/24', 'dev', 'eth0')
+            run(*lan, 'ip', 'address', 'add', '172.16.24.109/24', 'dev', 'lan0-peer')
+            run(*lan, 'ip', 'address', 'add', '172.16.24.108/24', 'dev', 'lan0-peer')
+            run(sys.executable, str(dispatcher), 'eth0', 'up')
+            check([], '172.16.24.109', True, port=8060)
+            check([], '172.16.24.109', False, port=8060, protocol='udp')
+            check([], '172.16.24.109', False, port=22)
+            check([], '172.16.24.109', False)
+            check([], '172.16.24.108', False, port=8060)
 
             # SLAAC may add a public attached prefix without a dispatcher event.
             run('ip', 'address', 'add', '2001:db8:3::2/64', 'dev', 'eth0', 'nodad')
@@ -243,8 +255,10 @@ def exercise():
                 check([], address, True, mark=0x80000)
             run(sys.executable, str(dispatcher), 'eth0', 'down')
             check([], '198.51.100.1', False)
+            check([], '172.16.24.109', False, port=8060)
             run(sys.executable, str(dispatcher), 'eth0', 'up')
             check([], '198.51.100.1', True)
+            check([], '172.16.24.109', True, port=8060)
         print('Kiosk packet checks passed: late IPv6 prefixes blocked, DNS/Tailscale preserved, SSH/metrics restricted')
 
 
